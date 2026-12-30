@@ -23,7 +23,7 @@
 Key operational outcomes:
 - **Resilience:** Multi-AZ deployment across independent Availability Zones with 6-way replicated storage and automated failover.
 - **Connection Optimization:** RDS Proxy connection multiplexing eliminates database connection exhaustion from high-concurrency serverless workloads (AWS Lambda, ECS, EKS).
-- **Security:** Fully encrypted storage at rest via AWS KMS, enforced TLS 1.3 in-transit, non-routable private subnets, and native password rotation via AWS Secrets Manager.
+- **Security:** Encrypted storage at rest via AWS KMS, TLS required on RDS Proxy (`require_tls = true`), private subnets, and managed master credentials via AWS Secrets Manager.
 - **Performance:** Instant elasticity responsive to unpredictable transactional spikes without connection dropping or downtime.
 
 ---
@@ -68,7 +68,7 @@ Key operational outcomes:
 
 - :zap: **Sub-Second Elastic Autoscaling:** Seamlessly scales compute resources up and down in 0.5 ACU increments to accommodate volatile traffic patterns without connection interruptions.
 - :shield: **Managed Secret Lifecycle:** Zero cleartext credentials in Terraform state; database passwords are automatically generated, stored, and rotated via AWS Secrets Manager.
-- :arrows_counterclockwise: **Connection Pooling & Multiplexing:** RDS Proxy retains persistent connections to Aurora, reducing database memory overhead by up to 70%.
+- :arrows_counterclockwise: **Connection Pooling & Multiplexing:** RDS Proxy maintains pooled database connections to help prevent connection exhaustion from bursty serverless clients.
 - :lock: **Defense-in-Depth Network Isolation:** Enforces deployment across private DB subnet groups with ingress locked strictly to verified security group identities.
 - :chart_with_upwards_trend: **Granular Observability:** Pre-integrated with Enhanced Monitoring at 60-second granularity and automated CloudWatch log publishing for slow queries and error logs.
 
@@ -84,9 +84,12 @@ Key operational outcomes:
 |   `-- images/          # White-theme architectural blueprints and vector diagrams
 |       |-- architecture.svg
 |       `-- architecture-white.jpg
-|-- scripts/             # Operational validation and health check tooling
-|-- tests/               # Python-based syntax and policy validation tests
+|-- examples/
+|   `-- complete/        # End-to-end runnable example with VPC, subnets, and KMS key
+|-- tests/               # Python-based structural validation tests
 |-- .gitattributes       # Linguist configuration ensuring accurate language detection
+|-- .gitignore           # Ignore state, tfvars, and local caches
+|-- backend.tf.example   # Remote S3 state backend template
 |-- LICENSE              # MIT Open Source License
 |-- main.tf              # Aurora cluster, subnet groups, security groups, and db.serverless instances
 |-- Makefile             # Operational targets for formatting, linting, and testing
@@ -152,7 +155,7 @@ terraform apply tfplan
 
 ## :lock: Security, Compliance & Governance
 
-1. **Least-Privilege RBAC:** RDS Proxy authenticates through an IAM role restricted strictly to target Secrets Manager secrets.
+1. **Least-Privilege IAM (Recommended Hardening):** Currently `aws_iam_policy.proxy_secrets` in `rds_proxy.tf` uses `Resource = "*"` for Secrets Manager and KMS; scope those ARNs to `aws_rds_cluster.aurora.master_user_secret[0].secret_arn` and your KMS key ARN in production environments.
 2. **Encrypted at Rest & In-Flight:** Enforces mandatory TLS connections (`require_tls = true`) and AES-256 KMS storage encryption across all storage nodes.
 3. **Automated Secret Rotation:** Master database credentials rotate automatically without application reconfiguration.
 4. **VPC Boundary Protection:** Cluster instances are non-routable with zero public IP assignment (`publicly_accessible = false`).

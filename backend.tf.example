@@ -1,0 +1,10 @@
+# Copy this file to backend.tf and replace placeholder values before running `terraform init`.
+terraform {
+  backend "s3" {
+    bucket         = "REPLACE_WITH_YOUR_TFSTATE_BUCKET"
+    key            = "aurora-serverless-postgres/terraform.tfstate"
+    region         = "us-east-1"
+    dynamodb_table = "REPLACE_WITH_YOUR_TF_LOCK_TABLE"
+    encrypt        = true
+  }
+}
